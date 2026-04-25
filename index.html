@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro Digital OTA</title>
+    <style>
+        /* Importando uma fonte que lembra segmentos digitais */
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+
+        :root {
+            --bg-color: #1a1a1a;
+            --body-color: #33363d;
+            --screen-bg: #051405;
+            --digital-green: #20ff20;
+            --btn-gray: #4a4e58;
+            --btn-text: #e0e0e0;
+            --btn-orange: #ff9f0a;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .calculator {
+            background-color: var(--body-color);
+            width: 85%;
+            max-width: 320px;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5), inset 2px 2px 5px rgba(255,255,255,0.1);
+            border: 1px solid #000;
+        }
+
+        /* Visor com efeito Neon Digital */
+        .display {
+            background-color: var(--screen-bg);
+            height: 90px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            border: 3px solid #111;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-end;
+            padding: 0 15px;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.9);
+        }
+
+        #upper-display {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            color: rgba(32, 255, 32, 0.3);
+            height: 15px;
+            letter-spacing: 1px;
+        }
+
+        #main-display {
+            font-family: 'Orbitron', sans-serif; /* Fonte digital */
+            font-size: 2.2rem;
+            color: var(--digital-green);
+            text-shadow: 0 0 10px rgba(32, 255, 32, 0.7);
+            letter-spacing: 2px;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        button {
+            height: 55px;
+            border-radius: 12px;
+            border: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            background: linear-gradient(145deg, #535863, #3b3f47);
+            color: var(--btn-text);
+            box-shadow: 4px 4px 8px #1a1a1a, -2px -2px 6px rgba(255,255,255,0.05);
+            transition: all 0.1s ease;
+        }
+
+        button:active {
+            transform: scale(0.95);
+            box-shadow: inset 2px 2px 5px #000;
+        }
+
+        .operator {
+            color: var(--btn-orange);
+        }
+
+        .equals {
+            background: linear-gradient(145deg, #ffb340, #e68a00);
+            grid-column: span 2;
+            color: #000;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            letter-spacing: 3px;
+        }
+
+        .clear {
+            color: #ff5e5e;
+        }
+
+        /* Indicador de limite de dígitos */
+        .digit-info {
+            text-align: center;
+            color: #555;
+            font-size: 0.6rem;
+            margin-top: 10px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <div class="display">
+        <div id="upper-display"></div>
+        <div id="main-display">0</div>
+    </div>
+    <div class="buttons">
+        <button class="clear" onclick="clearDisplay()">AC</button>
+        <button class="operator" onclick="appendOperator('/')">÷</button>
+        <button class="operator" onclick="appendOperator('*')">×</button>
+        <button class="operator" onclick="deleteLast()">DEL</button>
+        
+        <button onclick="appendNumber('7')">7</button>
+        <button onclick="appendNumber('8')">8</button>
+        <button onclick="appendNumber('9')">9</button>
+        <button class="operator" onclick="appendOperator('-')">-</button>
+        
+        <button onclick="appendNumber('4')">4</button>
+        <button onclick="appendNumber('5')">5</button>
+        <button onclick="appendNumber('6')">6</button>
+        <button class="operator" onclick="appendOperator('+')">+</button>
+        
+        <button onclick="appendNumber('1')">1</button>
+        <button onclick="appendNumber('2')">2</button>
+        <button onclick="appendNumber('3')">3</button>
+        <button onclick="appendNumber('.')">.</button>
+        
+        <button onclick="appendNumber('0')">0</button>
+        <button class="equals" onclick="calculate()">OTA</button>
+    </div>
+    <div class="digit-info">9-Digit Digital Processor</div>
+</div>
+
+<script>
+    let currentInput = '0';
+    let previousInput = '';
+    let operator = null;
+    let shouldResetScreen = false;
+    const MAX_DIGITS = 9;
+
+    const mainDisplay = document.getElementById('main-display');
+    const upperDisplay = document.getElementById('upper-display');
+
+    function updateDisplay() {
+        // Garante que o texto exibido não passe de 9 caracteres (cortando ou formatando)
+        let displayValue = currentInput.toString();
+        if (displayValue.length > MAX_DIGITS) {
+            displayValue = displayValue.substring(0, MAX_DIGITS);
+        }
+        mainDisplay.innerText = displayValue;
+    }
+
+    function appendNumber(number) {
+        if (currentInput.replace('.', '').length >= MAX_DIGITS && !shouldResetScreen) return;
+
+        if (currentInput === '0' || shouldResetScreen) {
+            currentInput = number;
+            shouldResetScreen = false;
+        } else {
+            if (number === '.' && currentInput.includes('.')) return;
+            currentInput += number;
+        }
+        updateDisplay();
+    }
+
+    function appendOperator(op) {
+        if (operator !== null) calculate();
+        previousInput = currentInput;
+        operator = op;
+        upperDisplay.innerText = `${previousInput} ${op}`;
+        shouldResetScreen = true;
+    }
+
+    function clearDisplay() {
+        currentInput = '0';
+        previousInput = '';
+        operator = null;
+        upperDisplay.innerText = '';
+        updateDisplay();
+    }
+
+    function deleteLast() {
+        if (currentInput.length > 1) {
+            currentInput = currentInput.slice(0, -1);
+        } else {
+            currentInput = '0';
+        }
+        updateDisplay();
+    }
+
+    function calculate() {
+        if (operator === null || shouldResetScreen) return;
+        let result;
+        const prev = parseFloat(previousInput);
+        const current = parseFloat(currentInput);
+
+        switch (operator) {
+            case '+': result = prev + current; break;
+            case '-': result = prev - current; break;
+            case '*': result = prev * current; break;
+            case '/': result = prev / (current || 1); break;
+            default: return;
+        }
+
+        // Trata o resultado para caber nos 9 dígitos
+        let finalResult = result.toString();
+        if (finalResult.length > MAX_DIGITS) {
+            finalResult = parseFloat(result).toPrecision(7).toString();
+            if (finalResult.length > MAX_DIGITS) finalResult = finalResult.substring(0, MAX_DIGITS);
+        }
+
+        currentInput = finalResult;
+        operator = null;
+        upperDisplay.innerText = '';
+        shouldResetScreen = true;
+        updateDisplay();
+    }
+</script>
+
+</body>
+</html>
